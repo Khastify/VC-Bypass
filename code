@@ -1,31 +1,443 @@
 --==================================================
 -- KHASTIFY // ANTI VC
--- PERSISTENT UI + K KEYBIND
+-- STANDALONE UI V1.1
 --==================================================
 
--- Close button only hides the interface.
-Close.MouseButton1Click:Connect(function()
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+--==================================================
+-- SESSION STATE
+--==================================================
+
+-- Stored outside the GUI so hiding the window
+-- never changes the activation state.
+
+local Session = getgenv and getgenv() or _G
+
+Session.KhastifyAntiVC = Session.KhastifyAntiVC or {
+    Activated = false,
+    Activating = false,
+    KeybindConnection = nil,
+    GUI = nil
+}
+
+local State = Session.KhastifyAntiVC
+
+--==================================================
+-- THEME
+--==================================================
+
+local Theme = {
+    Background = Color3.fromRGB(17, 17, 23),
+    Panel = Color3.fromRGB(26, 25, 35),
+    Purple = Color3.fromRGB(155, 85, 255),
+    Text = Color3.fromRGB(245, 245, 250),
+    Muted = Color3.fromRGB(155, 155, 170),
+    Green = Color3.fromRGB(95, 225, 145),
+    Red = Color3.fromRGB(245, 100, 115)
+}
+
+--==================================================
+-- FEATURE CALLBACK
+--==================================================
+
+local function ActivateFeature()
+
+    --==================================================
+    -- ADD YOUR FEATURE INITIALIZATION HERE
+    --==================================================
+
+    -- This is a placeholder.
+    -- No voice-chat bypass is implemented here.
+
+    print("[KHASTIFY] Activation requested")
+
+    -- Return true only when initialization succeeds.
+    return true
+end
+
+--==================================================
+-- UI HELPERS
+--==================================================
+
+local function Create(className, properties, parent)
+    local object = Instance.new(className)
+
+    for property, value in pairs(properties) do
+        object[property] = value
+    end
+
+    object.Parent = parent
+    return object
+end
+
+local function Corner(parent, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = parent
+end
+
+local function Stroke(parent, color, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color
+    stroke.Thickness = thickness
+    stroke.Parent = parent
+end
+
+--==================================================
+-- CLEAN UP PREVIOUS UI INSTANCE
+--==================================================
+
+if State.KeybindConnection then
+    State.KeybindConnection:Disconnect()
+    State.KeybindConnection = nil
+end
+
+if State.GUI then
+    pcall(function()
+        State.GUI:Destroy()
+    end)
+end
+
+local existing = PlayerGui:FindFirstChild("KhastifyAntiVC")
+
+if existing then
+    existing:Destroy()
+end
+
+--==================================================
+-- SCREEN GUI
+--==================================================
+
+local GUI = Create("ScreenGui", {
+    Name = "KhastifyAntiVC",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+}, PlayerGui)
+
+State.GUI = GUI
+
+--==================================================
+-- MAIN WINDOW
+--==================================================
+
+local Main = Create("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(320, 165),
+    Position = UDim2.new(0.5, -160, 0.5, -82),
+    BackgroundColor3 = Theme.Background,
+    BackgroundTransparency = 0.08,
+    BorderSizePixel = 0,
+    Active = true
+}, GUI)
+
+Corner(Main, 12)
+Stroke(Main, Theme.Purple, 1.5)
+
+--==================================================
+-- HEADER
+--==================================================
+
+local Header = Create("Frame", {
+    Name = "Header",
+    Size = UDim2.new(1, 0, 0, 48),
+    BackgroundTransparency = 1,
+    Active = true
+}, Main)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -90, 0, 25),
+    Position = UDim2.fromOffset(17, 8),
+    BackgroundTransparency = 1,
+    Text = "KHASTIFY // ANTI VC",
+    TextColor3 = Theme.Text,
+    Font = Enum.Font.GothamBold,
+    TextSize = 14,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -90, 0, 15),
+    Position = UDim2.fromOffset(17, 29),
+    BackgroundTransparency = 1,
+    Text = "VOICE CONTROL PANEL",
+    TextColor3 = Theme.Muted,
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+local Minimize = Create("TextButton", {
+    Size = UDim2.fromOffset(25, 25),
+    Position = UDim2.new(1, -65, 0, 11),
+    BackgroundTransparency = 1,
+    Text = "−",
+    TextColor3 = Theme.Muted,
+    Font = Enum.Font.GothamBold,
+    TextSize = 22
+}, Header)
+
+local Close = Create("TextButton", {
+    Size = UDim2.fromOffset(25, 25),
+    Position = UDim2.new(1, -33, 0, 11),
+    BackgroundTransparency = 1,
+    Text = "×",
+    TextColor3 = Theme.Muted,
+    Font = Enum.Font.GothamBold,
+    TextSize = 22
+}, Header)
+
+--==================================================
+-- CONTENT PANEL
+--==================================================
+
+local Content = Create("Frame", {
+    Name = "Content",
+    Size = UDim2.new(1, -28, 0, 98),
+    Position = UDim2.fromOffset(14, 55),
+    BackgroundColor3 = Theme.Panel,
+    BorderSizePixel = 0
+}, Main)
+
+Corner(Content, 9)
+
+Create("TextLabel", {
+    Size = UDim2.fromOffset(170, 25),
+    Position = UDim2.fromOffset(14, 12),
+    BackgroundTransparency = 1,
+    Text = "Anti VC",
+    TextColor3 = Theme.Text,
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Content)
+
+local Status = Create("TextLabel", {
+    Size = UDim2.fromOffset(160, 20),
+    Position = UDim2.fromOffset(14, 36),
+    BackgroundTransparency = 1,
+    Text = "● Not Activated",
+    TextColor3 = Theme.Red,
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Content)
+
+local ActivateButton = Create("TextButton", {
+    Size = UDim2.fromOffset(95, 35),
+    Position = UDim2.new(1, -109, 0, 16),
+    BackgroundColor3 = Color3.fromRGB(55, 52, 65),
+    Text = "ACTIVATE",
+    TextColor3 = Theme.Text,
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    AutoButtonColor = false
+}, Content)
+
+Corner(ActivateButton, 8)
+
+local Footer = Create("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 20),
+    Position = UDim2.fromOffset(14, 70),
+    BackgroundTransparency = 1,
+    Text = "Activate once per game session",
+    TextColor3 = Theme.Muted,
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Content)
+
+--==================================================
+-- UPDATE ACTIVATION DISPLAY
+--==================================================
+
+local function UpdateVisuals()
+
+    if State.Activated then
+
+        Status.Text = "● Activated"
+        Status.TextColor3 = Theme.Green
+
+        ActivateButton.Text = "ACTIVATED"
+        ActivateButton.BackgroundColor3 = Theme.Purple
+        ActivateButton.Active = false
+
+        Footer.Text = "Active until you leave the game"
+
+    elseif State.Activating then
+
+        Status.Text = "● Activating..."
+        Status.TextColor3 = Theme.Purple
+
+        ActivateButton.Text = "PLEASE WAIT"
+        ActivateButton.Active = false
+
+    else
+
+        Status.Text = "● Not Activated"
+        Status.TextColor3 = Theme.Red
+
+        ActivateButton.Text = "ACTIVATE"
+        ActivateButton.BackgroundColor3 =
+            Color3.fromRGB(55, 52, 65)
+
+        ActivateButton.Active = true
+
+        Footer.Text = "Activate once per game session"
+    end
+end
+
+--==================================================
+-- ONE-TIME ACTIVATION
+--==================================================
+
+ActivateButton.Activated:Connect(function()
+
+    if State.Activated or State.Activating then
+        return
+    end
+
+    State.Activating = true
+    UpdateVisuals()
+
+    task.spawn(function()
+
+        local success, result = pcall(ActivateFeature)
+
+        State.Activating = false
+
+        if success and result == true then
+
+            State.Activated = true
+
+            print(
+                "[KHASTIFY // ANTI VC] Activation callback succeeded"
+            )
+
+        else
+
+            warn(
+                "[KHASTIFY // ANTI VC] Activation failed:",
+                result
+            )
+        end
+
+        UpdateVisuals()
+    end)
+end)
+
+--==================================================
+-- DRAGGABLE WINDOW
+--==================================================
+
+local Dragging = false
+local DragStart
+local StartPosition
+
+local function BeginDrag(input)
+
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1
+        and input.UserInputType ~= Enum.UserInputType.Touch then
+        return
+    end
+
+    Dragging = true
+    DragStart = input.Position
+    StartPosition = Main.Position
+end
+
+Header.InputBegan:Connect(BeginDrag)
+
+UserInputService.InputChanged:Connect(function(input)
+
+    if not Dragging then
+        return
+    end
+
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement
+        and input.UserInputType ~= Enum.UserInputType.Touch then
+        return
+    end
+
+    local delta = input.Position - DragStart
+
+    Main.Position = UDim2.new(
+        StartPosition.X.Scale,
+        StartPosition.X.Offset + delta.X,
+        StartPosition.Y.Scale,
+        StartPosition.Y.Offset + delta.Y
+    )
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        Dragging = false
+    end
+end)
+
+--==================================================
+-- MINIMIZE BUTTON
+--==================================================
+
+local Minimized = false
+
+Minimize.Activated:Connect(function()
+
+    Minimized = not Minimized
+
+    Content.Visible = not Minimized
+
+    Main.Size = Minimized
+        and UDim2.fromOffset(320, 48)
+        or UDim2.fromOffset(320, 165)
+end)
+
+--==================================================
+-- CLOSE BUTTON
+--==================================================
+
+-- X hides the interface.
+-- It does not reset the activation state.
+
+Close.Activated:Connect(function()
     GUI.Enabled = false
 end)
 
--- Press K to show or hide the interface.
-local KeybindConnection
+--==================================================
+-- K KEYBIND
+--==================================================
 
-KeybindConnection = UserInputService.InputBegan:Connect(
-    function(input, gameProcessed)
-        if gameProcessed then return end
+State.KeybindConnection =
+    UserInputService.InputBegan:Connect(function(input, processed)
+
+        if processed then
+            return
+        end
 
         if input.KeyCode == Enum.KeyCode.K then
-            GUI.Enabled = not GUI.Enabled
-        end
-    end
-)
 
--- If the GUI is genuinely destroyed, disconnect
--- the keyboard listener.
-GUI.Destroying:Connect(function()
-    if KeybindConnection then
-        KeybindConnection:Disconnect()
-        KeybindConnection = nil
-    end
-end)
+            GUI.Enabled = not GUI.Enabled
+
+        end
+    end)
+
+--==================================================
+-- INITIALIZATION
+--==================================================
+
+UpdateVisuals()
+
+print("====================================")
+print("KHASTIFY // ANTI VC")
+print("STANDALONE UI V1.1")
+print("Press K to open / close")
+print("====================================")
