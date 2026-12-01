@@ -1,47 +1,31 @@
 --==================================================
 -- KHASTIFY // ANTI VC
--- ONE-TIME ACTIVATION
+-- PERSISTENT UI + K KEYBIND
 --==================================================
 
-local Activated = false
-
-Toggle.Text = "ACTIVATE"
-Status.Text = "● Not Activated"
-Status.TextColor3 = Theme.Red
-
-Footer.Text = "Activate once per game session"
-
-Toggle.Activated:Connect(function()
-    if Activated then return end
-
-    Toggle.Active = false
-    Toggle.Text = "ACTIVATING..."
-
-    local success, result = pcall(EnableFeature)
-
-    if not success or result ~= true then
-        Toggle.Text = "ACTIVATE"
-        Toggle.Active = true
-
-        Status.Text = "● Activation Failed"
-        Status.TextColor3 = Theme.Red
-
-        warn("[KHASTIFY] Activation failed:", result)
-        return
-    end
-
-    Activated = true
-
-    Toggle.Text = "ACTIVATED"
-    Toggle.BackgroundColor3 = Theme.Purple
-    Toggle.Active = false
-
-    Status.Text = "● Activated"
-    Status.TextColor3 = Theme.Green
-
-    Footer.Text = "Active until you leave the game"
+-- Close button only hides the interface.
+Close.MouseButton1Click:Connect(function()
+    GUI.Enabled = false
 end)
 
-Close.MouseButton1Click:Connect(function()
-    GUI:Destroy()
+-- Press K to show or hide the interface.
+local KeybindConnection
+
+KeybindConnection = UserInputService.InputBegan:Connect(
+    function(input, gameProcessed)
+        if gameProcessed then return end
+
+        if input.KeyCode == Enum.KeyCode.K then
+            GUI.Enabled = not GUI.Enabled
+        end
+    end
+)
+
+-- If the GUI is genuinely destroyed, disconnect
+-- the keyboard listener.
+GUI.Destroying:Connect(function()
+    if KeybindConnection then
+        KeybindConnection:Disconnect()
+        KeybindConnection = nil
+    end
 end)
