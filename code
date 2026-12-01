@@ -1,11 +1,10 @@
 --==================================================
 -- KHASTIFY // ANTI VC
--- STANDALONE UI V1.1
+-- STANDALONE UI V1.2
 --==================================================
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -14,19 +13,18 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- SESSION STATE
 --==================================================
 
--- Stored outside the GUI so hiding the window
--- never changes the activation state.
+local Global = getgenv and getgenv() or _G
 
-local Session = getgenv and getgenv() or _G
-
-Session.KhastifyAntiVC = Session.KhastifyAntiVC or {
+Global.KhastifyAntiVC = Global.KhastifyAntiVC or {
     Activated = false,
     Activating = false,
     KeybindConnection = nil,
+    DragConnection = nil,
+    DragEndConnection = nil,
     GUI = nil
 }
 
-local State = Session.KhastifyAntiVC
+local State = Global.KhastifyAntiVC
 
 --==================================================
 -- THEME
@@ -43,21 +41,30 @@ local Theme = {
 }
 
 --==================================================
--- FEATURE CALLBACK
+-- FEATURE ACTIVATION
 --==================================================
 
 local function ActivateFeature()
 
     --==================================================
-    -- ADD YOUR FEATURE INITIALIZATION HERE
+    -- ____________ START PASTE HERE ____________
     --==================================================
 
-    -- This is a placeholder.
-    -- No voice-chat bypass is implemented here.
 
-    print("[KHASTIFY] Activation requested")
 
-    -- Return true only when initialization succeeds.
+
+
+
+
+
+
+
+
+
+    --==================================================
+    -- _____________ END PASTE HERE _____________
+    --==================================================
+
     return true
 end
 
@@ -73,6 +80,7 @@ local function Create(className, properties, parent)
     end
 
     object.Parent = parent
+
     return object
 end
 
@@ -93,10 +101,19 @@ end
 -- CLEAN UP PREVIOUS UI INSTANCE
 --==================================================
 
-if State.KeybindConnection then
-    State.KeybindConnection:Disconnect()
-    State.KeybindConnection = nil
+local function DisconnectOld(connection)
+    if connection then
+        connection:Disconnect()
+    end
 end
+
+DisconnectOld(State.KeybindConnection)
+DisconnectOld(State.DragConnection)
+DisconnectOld(State.DragEndConnection)
+
+State.KeybindConnection = nil
+State.DragConnection = nil
+State.DragEndConnection = nil
 
 if State.GUI then
     pcall(function()
@@ -104,10 +121,10 @@ if State.GUI then
     end)
 end
 
-local existing = PlayerGui:FindFirstChild("KhastifyAntiVC")
+local Existing = PlayerGui:FindFirstChild("KhastifyAntiVC")
 
-if existing then
-    existing:Destroy()
+if Existing then
+    Existing:Destroy()
 end
 
 --==================================================
@@ -326,6 +343,7 @@ ActivateButton.Activated:Connect(function()
                 "[KHASTIFY // ANTI VC] Activation failed:",
                 result
             )
+
         end
 
         UpdateVisuals()
@@ -340,7 +358,7 @@ local Dragging = false
 local DragStart
 local StartPosition
 
-local function BeginDrag(input)
+Header.InputBegan:Connect(function(input)
 
     if input.UserInputType ~= Enum.UserInputType.MouseButton1
         and input.UserInputType ~= Enum.UserInputType.Touch then
@@ -350,39 +368,39 @@ local function BeginDrag(input)
     Dragging = true
     DragStart = input.Position
     StartPosition = Main.Position
-end
-
-Header.InputBegan:Connect(BeginDrag)
-
-UserInputService.InputChanged:Connect(function(input)
-
-    if not Dragging then
-        return
-    end
-
-    if input.UserInputType ~= Enum.UserInputType.MouseMovement
-        and input.UserInputType ~= Enum.UserInputType.Touch then
-        return
-    end
-
-    local delta = input.Position - DragStart
-
-    Main.Position = UDim2.new(
-        StartPosition.X.Scale,
-        StartPosition.X.Offset + delta.X,
-        StartPosition.Y.Scale,
-        StartPosition.Y.Offset + delta.Y
-    )
 end)
 
-UserInputService.InputEnded:Connect(function(input)
+State.DragConnection =
+    UserInputService.InputChanged:Connect(function(input)
 
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+        if not Dragging then
+            return
+        end
 
-        Dragging = false
-    end
-end)
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        local delta = input.Position - DragStart
+
+        Main.Position = UDim2.new(
+            StartPosition.X.Scale,
+            StartPosition.X.Offset + delta.X,
+            StartPosition.Y.Scale,
+            StartPosition.Y.Offset + delta.Y
+        )
+    end)
+
+State.DragEndConnection =
+    UserInputService.InputEnded:Connect(function(input)
+
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            Dragging = false
+        end
+    end)
 
 --==================================================
 -- MINIMIZE BUTTON
@@ -405,10 +423,12 @@ end)
 -- CLOSE BUTTON
 --==================================================
 
--- X hides the interface.
--- It does not reset the activation state.
-
 Close.Activated:Connect(function()
+
+    -- Hide the window.
+    -- Do not destroy the GUI.
+    -- Do not reset activation state.
+
     GUI.Enabled = false
 end)
 
@@ -438,6 +458,6 @@ UpdateVisuals()
 
 print("====================================")
 print("KHASTIFY // ANTI VC")
-print("STANDALONE UI V1.1")
+print("STANDALONE UI V1.2")
 print("Press K to open / close")
 print("====================================")
